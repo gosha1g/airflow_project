@@ -1,0 +1,11 @@
+# Airflow
+logs/
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
