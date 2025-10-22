@@ -25,15 +25,26 @@ services:
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres:5432/airflow
     user: "50000:0"
-    command: >
-      bash -lc 'airflow db migrate &&
-      airflow users delete --username admin || true &&
-      airflow users create --username admin --password admin --firstname Air --lastname Flow --role Admin --email admin@example.com'
-
+    command:
+      - bash
+      - -lc
+      - |
+          pip install --no-cache-dir -r /opt/airflow/requirements.txt &&
+          airflow db migrate &&
+          airflow users delete --username admin || true &&
+          airflow users create \
+            --username admin \
+            --password admin \
+            --firstname Air \
+            --lastname Flow \
+            --role Admin \
+            --email admin@example.com
     volumes:
       - ./dags:/opt/airflow/dags
       - ./logs:/opt/airflow/logs
       - ./plugins:/opt/airflow/plugins
+      - ./airflow_dokcerfile/requirements.txt:/opt/airflow/requirements.txt:ro
+
 
   airflow-web:
     image: apache/airflow:2.9.3-python3.11
@@ -48,7 +59,8 @@ services:
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres:5432/airflow
       AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "True"
-    command: webserver
+    command: >
+      bash -lc "pip install --no-cache-dir -r /opt/airflow/requirements.txt && exec airflow webserver"
     ports:
       - "8080:8080"
     healthcheck:
@@ -60,6 +72,9 @@ services:
       - ./dags:/opt/airflow/dags
       - ./logs:/opt/airflow/logs
       - ./plugins:/opt/airflow/plugins
+      - ./airflow_dokcerfile/requirements.txt:/opt/airflow/requirements.txt:ro
+      - ./data:/opt/airflow/data
+
 
   airflow-scheduler:
     image: apache/airflow:2.9.3-python3.11
@@ -73,11 +88,15 @@ services:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres:5432/airflow
-    command: scheduler
+    command: >
+      bash -lc "pip install --no-cache-dir -r /opt/airflow/requirements.txt && exec airflow scheduler"
     volumes:
       - ./dags:/opt/airflow/dags
       - ./logs:/opt/airflow/logs
       - ./plugins:/opt/airflow/plugins
+      - ./airflow_dokcerfile/requirements.txt:/opt/airflow/requirements.txt:ro
+      - ./data:/opt/airflow/data
+
 
   clickhouse:
     image: clickhouse/clickhouse-server:24.8
